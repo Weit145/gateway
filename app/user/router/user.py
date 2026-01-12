@@ -32,9 +32,3 @@ async def update_me_end_point(
 ) -> OutUser:
     return await UserGateWay().update_me_end_point(current_user, new_user)
 
-
-# @router.put("/reset/", status_code=status.HTTP_200_OK)
-# async def reset_me_end_point(
-#     profile: str,
-# ) -> None:
-#     return

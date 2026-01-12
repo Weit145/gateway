@@ -37,5 +37,5 @@ class IAuthService(ABC):
         pass
 
     @abstractmethod
-    async def logout_user(self, token: Token) -> None:
+    async def logout_user(self, token: str) -> None:
         pass
