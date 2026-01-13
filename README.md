@@ -21,10 +21,10 @@ Gateway является частью проекта **[Microservices_Site](http
 * является **единственной точкой доступа** к backend-сервисам платформы;
 * скрывает внутренние gRPC-сервисы от внешнего мира;
 * взаимодействует с:
-  * Auth Service;
-  * User Service;
-  * Post Service;
-  * Admin Service;
+  * [Auth Service](https://github.com/Weit145/auth-service);
+  * [User Service](https://github.com/Weit145/user-service);
+  * [Post Service](https://github.com/Weit145/post-service);
+  * [Admin Service](https://github.com/Weit145/admin-service);
 * использует **Redis** для хранения счётчиков и реализации rate limiting;
 * работает за **Nginx** и не публикуется напрямую.
 
