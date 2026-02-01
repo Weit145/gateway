@@ -7,45 +7,35 @@ Gateway является частью проекта **[Microservices_Site](http
 
 ### 🔧 Зона ответственности
 
-* приём и обработка внешних HTTP-запросов;
-* маршрутизация запросов к внутренним микросервисам;
-* преобразование протоколов **HTTP ↔ gRPC**;
-* агрегация ответов от нескольких сервисов;
-* централизованная обработка ошибок;
-* валидация входящих данных и контроль доступа;
-* ограничение частоты запросов (**rate limiting**) с использованием **Redis**.
-
-
-### 🧩 Роль в архитектуре
-
-* является **единственной точкой доступа** к backend-сервисам платформы;
-* скрывает внутренние gRPC-сервисы от внешнего мира;
-* взаимодействует с:
-  * [Auth Service](https://github.com/Weit145/auth-service);
-  * [User Service](https://github.com/Weit145/user-service);
-  * [Post Service](https://github.com/Weit145/post-service);
-  * [Admin Service](https://github.com/Weit145/admin-service);
-* использует **Redis** для хранения счётчиков и реализации rate limiting;
-* работает за **Nginx** и не публикуется напрямую.
-
-### 🚀 Технологический стек и зависимости
-
-| Компонент    | Назначение                                |
-| ------------ | ----------------------------------------- |
-| **Python**   | Основной язык разработки                  |
-| **FastAPI**  | HTTP API и обработка запросов             |
-| **gRPC**     | Взаимодействие с внутренними сервисами    |
-| **Pydantic** | Валидация и сериализация данных           |
-| **Redis**    | Rate limiting и временное хранение данных |
-| **Poetry**   | Управление зависимостями и окружением     |
-| **Docker**   | Контейнеризация и деплой                  |
-
+* Приём и обработка всех внешних HTTP-запросов.
+* **Преобразование HTTP-запросов в gRPC-вызовы** к соответствующим внутренним микросервисам.
+* **Централизованная защита от флуда** с помощью **Rate Limiting** на основе IP-адреса. Для каждого IP-адреса ведется подсчет запросов в **Redis**, и при превышении лимита возвращается ошибка `429 Too Many Requests`.
+* Валидация входящих данных с помощью Pydantic.
+* Агрегация ответов от нескольких сервисов (при необходимости).
 
 ### 🔀 Маршрутизация
 
-| Внешний URL | Назначение         |
-| ----------- | ------------------ |
-| `/api/*`    | Gateway (HTTP API) |
+Gateway предоставляет единый префикс `/api` для всех эндпоинтов. Запросы транслируются в gRPC-вызовы к следующим сервисам:
+
+| HTTP Эндпоинт                      | Метод    | Вызываемый сервис                                        | Описание                                                      |
+| ---------------------------------- | -------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `/api/auth/registration/`          | `POST`   | [Auth Service](https://github.com/Weit145/auth-service)  | Создание нового пользователя (отправка email).                |
+| `/api/auth/registration/confirm/`  | `GET`    | [Auth Service](https://github.com/Weit145/auth-service)  | Подтверждение регистрации по токену из email.                 |
+| `/api/auth/token/`                 | `POST`   | [Auth Service](https://github.com/Weit145/auth-service)  | Аутентификация пользователя и получение JWT (access/refresh). |
+| `/api/auth/refresh/`               | `GET`    | [Auth Service](https://github.com/Weit145/auth-service)  | Обновление access-токена.                                     |
+| `/api/auth/logout/`                | `GET`    | [Auth Service](https://github.com/Weit145/auth-service)  | Выход пользователя из системы.                                |
+| `/api/user/`                       | `GET`    | [User Service](https://github.com/Weit145/user-service)  | Получение информации о текущем пользователе.                  |
+| `/api/user/`                       | `PUT`    | [User Service](https://github.com/Weit145/user-service)  | Обновление информации текущего пользователя.                  |
+| `/api/user/`                       | `DELETE` | [User Service](https://github.com/Weit145/user-service)  | Удаление текущего пользователя.                               |
+| `/api/post/`                       | `POST`   | [Post Service](https://github.com/Weit145/post-service)  | Создание нового поста.                                        |
+| `/api/post/group/`                 | `GET`    | [Post Service](https://github.com/Weit145/post-service)  | Получение списка постов (пагинация).                          |
+| `/api/post/one/{post_id}`          | `GET`    | [Post Service](https://github.com/Weit145/post-service)  | Получение одного поста по ID.                                 |
+| `/api/post/user/`                  | `GET`    | [Post Service](https://github.com/Weit145/post-service)  | Получение постов конкретного пользователя.                    |
+| `/api/post/{post_id}`              | `PUT`    | [Post Service](https://github.com/Weit145/post-service)  | Обновление поста.                                             |
+| `/api/post/{post_id}`              | `DELETE` | [Post Service](https://github.com/Weit145/post-service)  | Удаление поста.                                               |
+| `/api/admin/user/{user_id}/`       | `DELETE` | [Admin Service](https://github.com/colosss/admin-service.git) | **(Админ)** Удаление пользователя по ID.                        |
+| `/api/admin/user/{user_id}/`       | `PUT`    | [Admin Service](https://github.com/colosss/admin-service.git) | **(Админ)** Блокировка (бан) пользователя по ID.                |
+| `/api/admin/post/{post_id}/`       | `DELETE` | [Admin Service](https://github.com/colosss/admin-service.git) | **(Админ)** Удаление поста по ID.                             |
 
 Все внешние запросы проходят через **Nginx**, который выполняет HTTPS-терминацию и проксирование трафика к Gateway.
 
